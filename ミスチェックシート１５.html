@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>Complaint Checklist</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; }
+    .section { margin-bottom: 30px; border: 1px solid #ccc; padding: 15px; border-radius: 5px; }
+    .section h2 { background-color: #f0f0f0; padding: 10px; color: black; font-weight: bold; }
+    label { display: block; margin: 10px 0; }
+    .nav { position: fixed; top: 10px; right: 10px; background: #eee; padding: 5px 10px; border-radius: 5px; }
+    .input-block { margin-bottom: 20px; }
+    .conditional { display: none; margin-left: 20px; }
+    .search-block, .action-buttons { margin-top: 40px; padding: 20px; border: 2px dashed #aaa; border-radius: 8px; }
+    input[type="text"] { width: 220px; margin-right: 10px; }
+    button { margin-right: 10px; padding: 5px 15px; cursor: pointer; }
+    pre { white-space: pre-wrap; word-break: break-word; background: #f8f8f8; padding: 10px; border-radius: 5px; }
+  </style>
+  <script>
+    function handleRadioChange(e) {
+      const name = e.target.name;
+      const value = e.target.value;
+
+      const showHide = (selector, condition) => {
+        const element = document.querySelector(selector);
+        if (element) element.style.display = condition ? 'block' : 'none';
+      };
+
+      showHide('.order-no-message', name === 'order_quantity_match' && value === 'no');
+      showHide('.shipment-tel-msg', (name === 'shipment_tel_format' || name === 'shipment_tel_correct') && value === 'no');
+      showHide('.individual-end-msg', name === 'customer_individual' && value === 'yes');
+      showHide('.dept-person', name === 'dept_included' && value === 'yes');
+      showHide('.dept-copy', name === 'dept_included' && value === 'no');
+      showHide('.serial-details', name === 'serial_exists' && value === 'yes');
+      showHide('.no-serial-route', name === 'serial_exists' && value === 'no');
+      showHide('.client-details', name === 'client_new' && value === 'yes');
+      showHide('.client-note', name === 'client_has_note' && value === 'yes');
+      showHide('.handler-details', name === 'handler_new' && value === 'yes');
+    }
+
+function collectFormData() {
+  const radios = document.querySelectorAll('input[type=radio]:checked');
+  const texts = document.querySelectorAll('input[type=text]');
+  const result = [];
+
+  radios.forEach(r => {
+    const label = r.closest('label');
+    const labelText = label ? label.textContent.replace(/YES|NO|◯|☓/g, '').trim() : '';
+    const displayValue = r.value === 'yes' ? '◯' : '☓';
+    result.push(`${labelText}：${displayValue}`);
+  });
+
+  texts.forEach(t => {
+    if (t.name && t.value.trim()) {
+      const label = t.closest('label');
+      const labelText = label ? label.textContent.trim().replace(/：$/, '') : t.name;
+      result.push(`${labelText}：${t.value}`);
+    }
+  });
+
+  return result.join("\n");
+}
+
+
+    function saveToNotepad() {
+      const content = collectFormData();
+      const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "complaint_checklist.txt";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('input[type=radio]').forEach(radio => {
+        radio.addEventListener('change', handleRadioChange);
+        if (radio.checked) radio.dispatchEvent(new Event('change'));
+      });
+
+      document.querySelectorAll('button').forEach(btn => {
+        if (btn.textContent.includes('メモ帳に保存')) {
+          btn.addEventListener('click', saveToNotepad);
+        } else if (btn.textContent.includes('番号検索')) {
+          btn.addEventListener('click', () => {
+            const jumpNumber = document.querySelector('input[name="jump_number"]')?.value.trim();
+            if (jumpNumber) alert(`連番「${jumpNumber}」にジャンプします（仮動作）`);
+          });
+        } else {
+          btn.addEventListener('click', () => {
+            alert(`ボタン「${btn.textContent}」がクリックされました（仮動作）`);
+          });
+        }
+      });
+    });
+  </script>
+</head>
+<body>
+  <div class="nav">6/6</div>
+     <h2>トップ情報入力</h2>
+ <label>ケース番号：<input type="text" name="case_number" maxlength="15"></label>
+<label>コンプレイン番号：<input type="text" name="complaint_number" maxlength="15"></label>
+<label>オーダー番号：<input type="text" name="order_number" maxlength="12"></label>
+
+
+  </div>
+
+ <div class="section">
+<h2>1. クライアント情報に関して</h2>
+<label><strong>新規作成が必要か：</strong>
+  <label><strong><input type="radio" name="client_new" value="yes"> YES</strong></label>
+  <label><strong><input type="radio" name="client_new" value="no"> NO</strong></label>
+  <label>ホームページ上で住所や病院情報を把握したか：
+    <input type="radio" name="client_address_check" value="yes"> YES
+    <input type="radio" name="client_address_check" value="no"> NO
+  </label>
+ <label>住所は完全に合っているか：
+        <input type="radio" name="client_address_correct" value="yes"> YES
+        <input type="radio" name="client_address_correct" value="no"> NO
+      </label>
+      <label>電話番号は合っているか：
+        <input type="radio" name="client_phone_correct" value="yes"> YES
+        <input type="radio" name="client_phone_correct" value="no"> NO
+      </label>
+      <label>その他必須事項は記入したか：
+        <input type="radio" name="client_required_filled" value="yes"> YES
+        <input type="radio" name="client_required_filled" value="no"> NO
+      </label>
+      <label>補足はあるか：
+        <input type="radio" name="client_has_note" value="yes"> YES
+        <input type="radio" name="client_has_note" value="no"> NO
+      </label>
+      <div class="conditional client-note">
+        <label>補足内容：<input type="text" name="client_note_content"></label>
+      </div>
+    </div>
+<div class="section">
+
+ <h2>2. 取扱責任者に関して</h2>
+    <label>新規作成が必要か：
+      <input type="radio" name="handler_new" value="yes"> YES
+      <input type="radio" name="handler_new" value="no"> NO
+      <label>類似案件を確認したか：
+        <input type="radio" name="handler_similar_checked" value="yes"> YES
+        <input type="radio" name="handler_similar_checked" value="no"> NO
+      </label>
+      <label>役職を入力したか：
+        <input type="radio" name="handler_title_input" value="yes"> YES
+        <input type="radio" name="handler_title_input" value="no"> NO
+      </label>
+      <label>病院名・電話番号・その他必要事項を正しく入力したか：
+        <input type="radio" name="handler_info_correct" value="yes"> YES
+        <input type="radio" name="handler_info_correct" value="no"> NO
+      </label>
+    </div>
+  </div>
+<script>
+  window.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('input[type=radio]').forEach(radio => {
+      radio.addEventListener('change', handleRadioChange);
+      if (radio.checked) {
+        const event = new Event('change');
+        radio.dispatchEvent(event);
+      }
+    });
+  });
+
+  function handleRadioChange(event) {
+    const name = event.target.name;
+    const value = event.target.value;
+
+    if (name === 'client_new') {
+      const clientDetails = document.querySelector('.client-details');
+      clientDetails.style.opacity = value === 'yes' ? '1' : '0.5';
+      clientDetails.querySelectorAll('input').forEach(input => {
+        input.disabled = value !== 'yes';
+      });
+    }
+    if (name === 'client_has_note') {
+      document.querySelector('.client-note').style.display = value === 'yes' ? 'block' : 'none';
+    }
+    if (name === 'handler_new') {
+      const handlerDetails = document.querySelector('.handler-details');
+      handlerDetails.style.opacity = value === 'yes' ? '1' : '0.5';
+      handlerDetails.querySelectorAll('input').forEach(input => {
+        input.disabled = value !== 'yes';
+      });
+    }
+  }
+</body>
+</html>
+</script>
+    <h2>3. CTP作成に関して</h2>
+    <h3>件名に関して</h3>
+    <label>件名の日付は正しいか：
+      <input type="radio" name="ctp_subject_date_correct" value="yes"> YES
+      <input type="radio" name="ctp_subject_date_correct" value="no"> NO
+    </label>
+    <label>Awareness date は件名と同じか：
+      <input type="radio" name="ctp_awareness_match" value="yes"> YES
+      <input type="radio" name="ctp_awareness_match" value="no"> NO
+    </label>
+    <label>件名の種別（DSPC, INSERTION, PORT）は正しいか：
+      <input type="radio" name="ctp_subject_type_correct" value="yes"> YES
+      <input type="radio" name="ctp_subject_type_correct" value="no"> NO
+    </label>
+<h3>本文に関して</h3>
+    <label>シリアル番号（センサー・電極・リーダー）はあるか：
+      <input type="radio" name="ctp_serial_present" value="yes"> YES
+      <input type="radio" name="ctp_serial_present" value="no"> NO
+    </label>
+    <label>入手先は確認したか：
+      <input type="radio" name="ctp_source_confirmed" value="yes"> YES
+      <input type="radio" name="ctp_source_confirmed" value="no"> NO
+    </label>
+    <label>事象は入力したか：
+      <input type="radio" name="ctp_event_entered" value="yes"> YES
+      <input type="radio" name="ctp_event_entered" value="no"> NO
+    </label>
+    <label>封筒添付は必要か：
+      <input type="radio" name="ctp_envelope_needed" value="yes"> YES
+      <input type="radio" name="ctp_envelope_needed" value="no"> NO
+    </label>
+    <label>Caller name（営業担当など）の名前は入力したか：
+      <input type="radio" name="ctp_caller_input" value="yes"> YES
+      <input type="radio" name="ctp_caller_input" value="no"> NO
+    </label>
+    <label>Awareness date は正しいか：
+      <input type="radio" name="ctp_awareness_correct" value="yes"> YES
+      <input type="radio" name="ctp_awareness_correct" value="no"> NO
+    </label>
+    <label><span style="color:red; font-weight:bold;">Manual Complaint form になっているか</span>：
+      <input type="radio" name="ctp_manual_form" value="yes"> YES
+      <input type="radio" name="ctp_manual_form" value="no"> NO
+    </label>
+  </div>
+<div class="section">
+ <script>
+  function handleRadioChange(e) {
+    const name = e.target.name;
+    const value = e.target.value;
+
+    if (name === 'serial_exists') {
+      const showSerial = (value === 'yes');
+      const showNoSerial = (value === 'no');
+      document.querySelector('.serial-details')?.style && (document.querySelector('.serial-details').style.display = showSerial ? 'block' : 'none');
+      document.querySelector('.no-serial-route')?.style && (document.querySelector('.no-serial-route').style.display = showNoSerial ? 'block' : 'none');
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('input[type=radio]').forEach(radio => {
+      radio.addEventListener('change', handleRadioChange);
+      if (radio.checked) {
+        const event = new Event('change');
+        radio.dispatchEvent(event);
+      }
+    });
+  });
+</script>
+</head>
+<body>
+  <div class="nav">6/6</div>
+
+
+<div class="section">
+
+    <h2>4. Complaint関連</h2>
+    <label>シリアルナンバーはあるか：
+      <input type="radio" name="serial_exists" value="yes"> YES
+      <input type="radio" name="serial_exists" value="no"> NO
+    </label>
+
+    <div class="conditional serial-details">
+      <label>自動で製品名などが表示されたか：
+        <input type="radio" name="auto_displayed" value="yes"> YES
+        <input type="radio" name="auto_displayed" value="no"> NO
+      </label>
+      <label>BIOSは確認し、うちこめたか：
+        <input type="radio" name="bios_checked" value="yes"> YES
+        <input type="radio" name="bios_checked" value="no"> NO
+      </label>
+      <label>それでもシリアルナンバーを認識しないか：
+        <input type="radio" name="serial_unrecognized" value="yes"> YES
+        <input type="radio" name="serial_unrecognized" value="no"> NO
+      </label>
+    </div>
+
+    <div class="conditional no-serial-route">
+      <label>しっかりとUNKを入力したか：
+        <input type="radio" name="unk_input" value="yes"> YES
+        <input type="radio" name="unk_input" value="no"> NO
+      </label>
+      <label>製品カテゴリーはあっているか：
+        <input type="radio" name="category_correct" value="yes"> YES
+        <input type="radio" name="category_correct" value="no"> NO
+      </label>
+      <label>製品名はあっているか：
+        <input type="radio" name="product_name_correct" value="yes"> YES
+        <input type="radio" name="product_name_correct" value="no"> NO
+      </label>
+    </div>
+   </div>
+  <div class="section">
+    <h2>5. TSG設定</h2>
+   <label>TSG言語は日本語か：
+      <input type="radio" name="tsg_lang_ja" value="yes"> YES
+      <input type="radio" name="tsg_lang_ja" value="no"> NO
+    </label>
+    <label>返品理由は明確に記載されているか：
+      <input type="radio" name="return_reason_clear" value="yes"> YES
+      <input type="radio" name="return_reason_clear" value="no"> NO
+    </label>
+    <label>補足事項はあるか：
+      <input type="radio" name="tsg_additional_notes" value="yes"> YES
+      <input type="radio" name="tsg_additional_notes" value="no"> NO
+    </label>
+  </div>
+  <div class="section">
+    <h2>6. Excel操作内容</h2>
+     <label>コンプレイン番号を記載したか：
+      <input type="radio" name="comp_number_written" value="yes"> YES
+      <input type="radio" name="comp_number_written" value="no"> NO
+    </label>
+    <label>顧客が医者にかかったか項目にチェックを入れたか：
+      <input type="radio" name="checked_doctor_item" value="yes"> YES
+      <input type="radio" name="checked_doctor_item" value="no"> NO
+    </label>
+    <label>上記Excelを保存してフォームにアップロードしたか：
+      <input type="radio" name="excel_uploaded" value="yes"> YES
+      <input type="radio" name="excel_uploaded" value="no"> NO
+    </label>
+    <label>PIIチェックを入れたか：
+      <input type="radio" name="pii_checked" value="yes"> YES
+      <input type="radio" name="pii_checked" value="no"> NO
+    </label>
+    <label>上記必ず保存を押したか：
+      <input type="radio" name="excel_final_saved" value="yes"> YES
+      <input type="radio" name="excel_final_saved" value="no"> NO
+    </label>
+  </div>
+
+  <div class="section">
+     <h2>7. オーダーフォームに関して</h2>
+    <label>商品は正しいか：
+      <input type="radio" name="product_correct" value="yes"> YES
+      <input type="radio" name="product_correct" value="no"> NO
+    </label>
+    <label>チェックボックスに現れている商品を選択したか：
+      <input type="radio" name="checkbox_selected" value="yes"> YES
+      <input type="radio" name="checkbox_selected" value="no"> NO
+    </label>
+    <label>数量はあっているか・反映されているか：
+      <input type="radio" name="order_quantity_match" value="yes"> YES
+      <input type="radio" name="order_quantity_match" value="no"> NO
+    </label>
+    <div class="conditional order-no-message">
+      <label style="color: red; font-weight: bold;">F5で更新をかけてオーダーフォームに戻り、数量を確認し、数量が異常なければYESに変えてください。YESに変えたら本メッセージは消えます。</label>
+    </div>
+    <label>オーダー番号が現れましたか：
+      <input type="radio" name="order_number_shown" value="yes"> YES
+      <input type="radio" name="order_number_shown" value="no"> NO
+    </label>
+  </div>
+  <div class="section">
+    <h2>8. オーダーフォーム（続き）</h2>
+   <label>カスタマーヴェリフィケーションにチェック入っていますか？：
+      <input type="radio" name="customer_verification_checked" value="yes"> YES
+      <input type="radio" name="customer_verification_checked" value="no"> NO
+    </label>
+    <label>GroundをMailにしましたか？：
+      <input type="radio" name="ground_to_mail" value="yes"> YES
+      <input type="radio" name="ground_to_mail" value="no"> NO
+    </label>
+    <label>Shipment instrumentは「Tel;」になっていますか？：
+      <input type="radio" name="shipment_tel_correct" value="yes"> YES
+      <input type="radio" name="shipment_tel_correct" value="no"> NO
+    </label>
+    <label>「：」に下ヒゲついていませんか？よくみてください：
+      <input type="radio" name="colon_tail_check" value="yes"> YES
+      <input type="radio" name="colon_tail_check" value="no"> NO
+    </label>
+    <div class="conditional shipment-tel-msg">
+      <label style="color: red; font-weight: bold;">コロンに下ヒゲはありません。よく確認してください。上記NOにしたら本メッセージは消えます。</label>
+    </div>
+    <label>個人のお客様（営業・患者様）ですか？：
+      <input type="radio" name="customer_individual" value="yes"> YES
+      <input type="radio" name="customer_individual" value="no"> NO
+    </label>
+    <div class="conditional individual-end-msg">
+      <label>原則電話番号のみです。終了クローズド前に進んでください。</label>
+    </div>
+    <label>ビジネスのお客様ですか？：
+      <input type="radio" name="customer_business" value="yes"> YES
+      <input type="radio" name="customer_business" value="no"> NO
+    </label>
+    <label>取扱責任者などに部署名は含まれていますか？：
+      <input type="radio" name="dept_included" value="yes"> YES
+      <input type="radio" name="dept_included" value="no"> NO
+    </label>
+    <div class="conditional dept-person">
+      <label>含まれている場合、担当者の名前を書いてください。</label>
+    </div>
+    <div class="conditional dept-copy">
+      <label>コンプレインフォーマットに指定されている部署名をコピペしてください。</label>
+    </div>
+  </div>
+  </script>
+</head>
+
+
+
+  <div class="section">
+    <h2>9. クローズド前確認と完了</h2>
+      <span>クローズドしましたか：</span>
+      <label><input type="radio" name="closed_status" value="yes"> YES</label>
+      <label><input type="radio" name="closed_status" value="no"> NO</label>
+    </div>
+  </div>
+
+  <div class="search-block">
+    <div class="row">
+      <label>ケース番号：<input type="text" name="case_number" maxlength="15" placeholder="半角15桁推奨"></label>
+      <label>コンプレイン番号：<input type="text" name="complaint_number" maxlength="15" placeholder="半角15桁推奨"></label>
+      <label>オーダー番号：<input type="text" name="order_number" maxlength="12" placeholder="半角12桁推奨"></label>
+    </div>
+    <div class="row" style="align-items:center;">
+      <button type="button" onclick="numberSearch()">番号検索</button>
+      <span class="small">（既存履歴から番号一致の連番へ移動）</span>
+    </div>
+  </div>
+
+  <div class="action-buttons">
+    <button type="button" onclick="saveToNotepad()">メモ帳に保存</button>
+    <button type="button" onclick="saveAndNext()">保存して次へ</button>
+    <button type="button" onclick="clearAllInputs()">オールクリア</button>
+    <button type="button" onclick="saveOnlyNumbers()">番号保存</button>
+    <button type="button" onclick="goPrev()">前へ</button>
+    <button type="button" onclick="goNext()">次へ</button>
+    <button type="button" onclick="downloadNotepad()">メモ帳ダウンロード</button>
+    <label>連番移動：<input type="text" name="jump_number" placeholder="番目" style="width:6em;">
+      <button type="button" onclick="jumpBySerial()">ジャンプ</button>
+    </label>
+  </div>
+
+  <div class="section">
+    <h2>メモ帳プレビュー</h2>
+    <textarea id="notepadPreview" readonly></textarea>
+  </div>
+
+<script>
+  // === 永続キー ===
+  const LS_KEY = 'complaint_checklist_state_v1';
+
+  // === 状態 ===
+  const STATE = {
+    entries: [],   // {serial, timestamp, radios:{}, numbers:{}, textBlock}
+    serial: 1,     // 次に保存される連番（1始まり）
+    cursor: 0      // 閲覧中連番（1始まり。0=未選択）
+  };
+
+  // === ユーティリティ ===
+  const $  = (sel, root=document) => root.querySelector(sel);
+  const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+
+  function yesNoToSymbol(v) {
+    return String(v).toLowerCase() === 'yes' ? '〇' : '☓';
+  }
+
+  function saveToLocalStorage() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({
+        entries: STATE.entries,
+        serial: STATE.serial,
+        cursor: STATE.cursor
+      }));
+    } catch (_) { /* 永続化失敗は無視（容量超過等） */ }
+  }
+
+  function loadFromLocalStorage() {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      if (Array.isArray(data.entries)) STATE.entries = data.entries;
+      if (Number.isInteger(data.serial) && data.serial >= 1) STATE.serial = data.serial;
+      if (Number.isInteger(data.cursor)) STATE.cursor = data.cursor;
+    } catch (_) { /* 壊れた場合は初期化のまま */ }
+  }
+
+  function updateNavStatus() {
+    $('#navStatus').textContent = `保存 ${STATE.entries.length} 件 / 次連番: ${STATE.serial}`;
+    renderPreview();
+  }
+
+  function renderPreview() {
+    $('#notepadPreview').value = STATE.entries.map(e => e.textBlock).join("\n\n");
+  }
+
+  function collectFormData() {
+    const radios = {};
+    const wrap = document.querySelector('[data-question="クローズドしましたか"]');
+    if (wrap) {
+      const picked = wrap.querySelector('input[type="radio"]:checked');
+      if (picked) radios['クローズドしましたか'] = picked.value; // 'yes' / 'no'
+    }
+
+    const numbers = {};
+    ['case_number','complaint_number','order_number'].forEach(name => {
+      const el = document.querySelector(`input[name="${name}"]`);
+      numbers[name] = (el && el.value.trim()) ? el.value.trim() : '';
+    });
+
+    return { radios, numbers };
+  }
+
+  function buildTextBlock(serial, timestamp, radios, numbers) {
+    const lines = [];
+    lines.push(`#${serial}  保存時刻：${timestamp}`);
+    if ('クローズドしましたか' in radios) {
+      lines.push(`クローズドしましたか：${yesNoToSymbol(radios['クローズドしましたか'])}`);
+    } else {
+      lines.push(`クローズドしましたか：未選択`);
+    }
+    if (numbers.case_number)      lines.push(`ケース番号：${numbers.case_number}`);
+    if (numbers.complaint_number) lines.push(`コンプレイン番号：${numbers.complaint_number}`);
+    if (numbers.order_number)     lines.push(`オーダー番号：${numbers.order_number}`);
+    if (lines.length === 1) lines.push('（入力なし）');
+    return lines.join('\n');
+  }
+
+  function nowStr() {
+    const ts = new Date();
+    const d = `${ts.getFullYear()}-${String(ts.getMonth()+1).padStart(2,'0')}-${String(ts.getDate()).padStart(2,'0')}`;
+    const t = `${String(ts.getHours()).padStart(2,'0')}:${String(ts.getMinutes()).padStart(2,'0')}:${String(ts.getSeconds()).padStart(2,'0')}`;
+    return `${d} ${t}`;
+  }
+
+  function saveEntry() {
+    // 連番で確定保存
+    const serial = STATE.serial;
+    const { radios, numbers } = collectFormData();
+    const textBlock = buildTextBlock(serial, nowStr(), radios, numbers);
+    const entry = { serial, timestamp: nowStr(), radios, numbers, textBlock };
+    STATE.entries.push(entry);
+
+    // 次番号に進める
+    STATE.serial += 1;
+    // カーソルは今保存した連番へ
+    STATE.cursor = serial;
+
+    // 永続化 & 画面更新
+    saveToLocalStorage();
+    updateNavStatus();
+
+    return serial;
+  }
+
+  function clearAllInputs() {
+    $$('input[type="radio"]').forEach(r => { r.checked = false; r.dispatchEvent(new Event('change')); });
+    $$('input[type="text"]').forEach(t => { t.value = ''; });
+  }
+
+  // === ボタン動作 ===
+  function saveToNotepad() {
+    const s = saveEntry();
+    // クリアはしない（明示要望がないため）
+    alert(`保存しました（#${s}）。`);
+  }
+
+  function saveAndNext() {
+    const s = saveEntry();
+    // 必ずクリア
+    clearAllInputs();
+    // アラートは短く
+    alert(`保存して次へ (#${s})。新規入力へどうぞ。`);
+  }
+
+  function goNext() {
+    // 「次へ」も保存＋クリア
+    saveAndNext();
+  }
+
+  function goPrev() {
+    if (STATE.cursor <= 1) { alert('これ以上前はありません。'); return; }
+    loadBySerial(STATE.cursor - 1);
+  }
+
+  function jumpBySerial() {
+    const v = $('input[name="jump_number"]').value.trim();
+    const serial = parseInt(v, 10);
+    if (!serial || serial < 1) { alert('正しい連番を入力してください。'); return; }
+    loadBySerial(serial);
+  }
+
+  function loadBySerial(serial) {
+    const entry = STATE.entries.find(e => e.serial === serial);
+    if (!entry) { alert(`連番 #${serial} は見つかりません。`); return; }
+
+    // 入力欄リセット
+    clearAllInputs();
+
+    // ラジオ復元（YES/NO）
+    const v = entry.radios && entry.radios['クローズドしましたか'];
+    if (v) {
+      const r = document.querySelector(`input[name="closed_status"][value="${v}"]`);
+      if (r) r.checked = true;
+    }
+
+    // 3番号復元
+    if (entry.numbers) {
+      const map = { case_number:'case_number', complaint_number:'complaint_number', order_number:'order_number' };
+      Object.entries(map).forEach(([k, name]) => {
+        const el = document.querySelector(`input[name="${name}"]`);
+        if (el && entry.numbers[k]) el.value = entry.numbers[k];
+      });
+    }
+
+    STATE.cursor = serial;
+    updateNavStatus();
+  }
+
+  function numberSearch() {
+    const cn  = $('input[name="case_number"]').value.trim();
+    const comp= $('input[name="complaint_number"]').value.trim();
+    const on  = $('input[name="order_number"]').value.trim();
+
+    if (!cn && !comp && !on) { alert('検索する番号を入力してください。'); return; }
+
+    const hit = STATE.entries.find(e =>
+      (cn && e.numbers.case_number === cn) ||
+      (comp && e.numbers.complaint_number === comp) ||
+      (on && e.numbers.order_number === on)
+    );
+
+    if (!hit) { alert('一致する履歴はありません。'); return; }
+
+    loadBySerial(hit.serial);
+  }
+
+  function saveOnlyNumbers() {
+    const fields = ['case_number','complaint_number','order_number'];
+    const out = [];
+    fields.forEach(name => {
+      const input = document.querySelector(`input[name="${name}"]`);
+      const label = input ? input.closest('label') : null;
+      const labelText = label ? (label.textContent.trim().replace(/：.*/,'') + '：') : (name + '：');
+      const v = (input && input.value.trim()) ? input.value.trim() : '';
+      if (v) out.push(`${labelText}${v}`);
+    });
+
+    const blob = new Blob([out.join("\n")], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "number_only.txt";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function downloadNotepad() {
+    if (!STATE.entries.length) { alert('メモ帳に保存されたデータがありません。'); return; }
+    const blob = new Blob([STATE.entries.map(e => e.textBlock).join("\n\n")], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "memo.txt";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  // === 初期化 ===
+  loadFromLocalStorage();     // 永続化復元
+  updateNavStatus();          // プレビュー初期描画
+</script>
+</body>
+</html>
